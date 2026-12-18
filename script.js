@@ -99,7 +99,9 @@ const termSelect = document.getElementById("termSelect");
 const searchInput = document.getElementById("searchInput");
 const searchButton = document.getElementById("searchButton");
 const resultsBody = document.getElementById("resultsBody");
+const resultsCards = document.getElementById("resultsCards");
 const resultsCount = document.getElementById("resultsCount");
+const toolbarCount = document.getElementById("toolbarCount");
 
 const emptyState = document.getElementById("emptyState");
 const emptyStateTitle = document.getElementById("emptyStateTitle");
@@ -122,23 +124,54 @@ function safeText(value) {
 }
 
 /**
- * نرمال‌سازی فارسی برای جستجوی بهتر.
- * ي → ی ، ك → ک ، اعداد فارسی/عربی → انگلیسی ، حذف فاصله‌های اضافی
+ * نرمال‌سازی فارسی برای جستجوی بهتر و حساس‌نبودن به فاصله/نیم‌فاصله.
+ *
+ * کارهایی که انجام می‌شود:
+ *  ─ نیم‌فاصله (ZWNJ U+200C) → فاصله معمولی     ← مهم‌ترین مورد!
+ *  ─ حروف عربی → فارسی: ي/ى→ی ، ك→ک ، ة→ه ، أ/إ/آ→ا ، مؤ→مو و ...
+ *  ─ کشیده (ـ U+0640) → حذف
+ *  ─ انواع فاصله‌های یونیکد (NBSP، NNBSP و ...) → فاصله معمولی
+ *  ─ اعداد فارسی/عربی → انگلیسی
+ *  ─ چند فاصله پشت‌سرهم → یک فاصله
+ *
+ * نتیجه: «برنامه‌نویسی‌پیشرفته» و «برنامه نویسی پیشرفته» هر دو
+ * به «برنامه نویسی پیشرفته» تبدیل می‌شوند و یکسان جستجو می‌شوند.
  */
 function normalizeText(value) {
   return safeText(value)
     .toLowerCase()
     .trim()
+    // نیم‌فاصله و سایر جداکننده‌های نامرئی → فاصله
+    .replace(/\u200c/g, " ")   // ZWNJ (نیم‌فاصله)
+    .replace(/\u200d/g, " ")   // ZWJ
+    .replace(/\u200e/g, " ")   // LRM
+    .replace(/\u200f/g, " ")   // RLM
+    .replace(/[\u00a0\u202f\u2009\u200a\u2007\u2008\u205f]/g, " ") // انواع فاصله‌های یونیکد
+    // حروف عربی → فارسی
     .replace(/ي/g, "ی")
     .replace(/ى/g, "ی")
     .replace(/ك/g, "ک")
+    .replace(/گ/g, "گ")
+    .replace(/ة/g, "ه")
+    .replace(/أ/g, "ا")
+    .replace(/إ/g, "ا")
+    .replace(/آ/g, "ا")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ی")
+    .replace(/ء/g, "")
+    // کشیده (تانوی کشیده) حذف
+    .replace(/\u0640/g, "")
+    // اعداد فارسی → انگلیسی
     .replace(/[۰-۹]/g, function (digit) {
       return "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
     })
+    // اعداد عربی → انگلیسی
     .replace(/[٠-٩]/g, function (digit) {
       return "٠١٢٣٤٥٦٧٨٩".indexOf(digit);
     })
-    .replace(/\s+/g, " ");
+    // چند فاصله پشت‌سرهم → یک فاصله
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -176,9 +209,11 @@ function updateResultsCount(total) {
   if (total > 0) {
     resultsCount.textContent = total.toLocaleString("fa-IR") + " درس";
     resultsCount.style.display = "inline-block";
+    toolbarCount.innerHTML = "<strong>" + total.toLocaleString("fa-IR") + "</strong> درس یافت شد";
   } else {
     resultsCount.textContent = "";
     resultsCount.style.display = "none";
+    toolbarCount.textContent = "";
   }
 }
 
@@ -297,6 +332,7 @@ async function loadCurrentSelection() {
 
     searchableCourses = [];
     resultsBody.innerHTML = "";
+    resultsCards.innerHTML = "";
     updateResultsCount(0);
 
     if (error.message === "NOT_FOUND") {
@@ -343,6 +379,7 @@ function onFilterChange() {
   if (typeId === "specialized" && !majorSelect.value) {
     searchableCourses = [];
     resultsBody.innerHTML = "";
+    resultsCards.innerHTML = "";
     updateResultsCount(0);
     showEmptyState(
       "رشتهٔ خود را انتخاب کنید",
@@ -369,8 +406,26 @@ function searchCourses() {
     return;
   }
 
+  // جستجوی توکنایز AND:
+  // عبارت کاربر به کلمات شکسته می‌شود و هر کلمه باید در searchIndex باشد.
+  // این‌طوری ترتیب کلمات مهم نیست و فاصله‌های اضافی هم مشکلی ایجاد نمی‌کنند.
+  // مثلاً «پیشرفته برنامه نویسی» هم همان نتیجهٔ «برنامه نویسی پیشرفته» را می‌دهد.
+  const tokens = query.split(" ").filter(function (t) { return t.length > 0; });
+
+  // اگر بعد از شکستن همه توکن‌ها خالی شد (مثلاً فقط فاصله وارد شده)، همه را نشان بده.
+  if (tokens.length === 0) {
+    renderResults(searchableCourses);
+    return;
+  }
+
   const found = searchableCourses.filter(function (item) {
-    return item.searchIndex.includes(query);
+    const idx = item.searchIndex;
+    for (let i = 0; i < tokens.length; i++) {
+      if (!idx.includes(tokens[i])) {
+        return false;
+      }
+    }
+    return true;
   });
 
   renderResults(found);
@@ -378,6 +433,7 @@ function searchCourses() {
 
 function renderResults(list) {
   resultsBody.innerHTML = "";
+  resultsCards.innerHTML = "";
 
   const total = list.length;
   updateResultsCount(total);
@@ -403,17 +459,19 @@ function renderResults(list) {
     hideEmptyState();
   }
 
-  const rowsHtml = list.slice(0, MAX_VISIBLE_RESULTS).map(function (item) {
-    const course = item.original;
+  const slice = list.slice(0, MAX_VISIBLE_RESULTS);
 
+  // ---- ردیف‌های جدول (دسکتاپ) ----
+  resultsBody.innerHTML = slice.map(function (item) {
+    const course = item.original;
     return `
       <tr>
         <td>${escapeHtml(course["کد درس"])}</td>
-        <td>${escapeHtml(course["نام درس"])}</td>
+        <td class="col-course-name">${escapeHtml(course["نام درس"])}</td>
         <td>${escapeHtml(course["کد ارائه کلاس درس"])}</td>
         <td>${escapeHtml(course["تعداد واحد نظری"])}</td>
         <td>${escapeHtml(course["تعداد واحد عملی"])}</td>
-        <td>${escapeHtml(course["استاد"])}</td>
+        <td class="col-teacher">${escapeHtml(course["استاد"])}</td>
         <td>${escapeHtml(course["حداکثر ظرفیت"])}</td>
         <td>${escapeHtml(course["جنسیت"])}</td>
         <td>${escapeHtml(course["زمانبندی تشکیل کلاس"])}</td>
@@ -422,7 +480,10 @@ function renderResults(list) {
     `;
   }).join("");
 
-  resultsBody.innerHTML = rowsHtml;
+  // ---- کارت‌ها (موبایل) ----
+  resultsCards.innerHTML = slice.map(function (item) {
+    return renderCourseCard(item.original);
+  }).join("");
 
   if (total > MAX_VISIBLE_RESULTS) {
     showEmptyState(
@@ -430,6 +491,70 @@ function renderResults(list) {
       `فقط ${MAX_VISIBLE_RESULTS} سطر اول از مجموع ${total.toLocaleString("fa-IR")} سطر نمایش داده شده است. برای نتیجهٔ دقیق‌تر از کادر جستجو استفاده کنید.`
     );
   }
+}
+
+/**
+ * ساخت کارت یک درس برای نمایش در موبایل.
+ * اطلاعات کلیدی (نام درس، استاد، زمان کلاس) برجسته و بقیه به‌صورت چیپ.
+ */
+function renderCourseCard(course) {
+  const name = escapeHtml(course["نام درس"]);
+  const teacher = escapeHtml(course["استاد"]);
+  const courseCode = escapeHtml(course["کد درس"]);
+  const offerCode = escapeHtml(course["کد ارائه کلاس درس"]);
+  const theory = escapeHtml(course["تعداد واحد نظری"]);
+  const practical = escapeHtml(course["تعداد واحد عملی"]);
+  const capacity = escapeHtml(course["حداکثر ظرفیت"]);
+  const gender = escapeHtml(course["جنسیت"]);
+  const schedule = escapeHtml(course["زمانبندی تشکیل کلاس"]);
+  const exam = escapeHtml(course["زمان امتحان"]);
+  const status = escapeHtml(course["وضعیت کلاس"]);
+
+  // چیپ وضعیت کلاس (باز/بسته)
+  let statusChip = "";
+  if (status) {
+    const normalized = status.toString().trim();
+    let cls = "";
+    if (normalized === "باز" || normalized.includes("باز")) {
+      cls = "is-open";
+    } else if (normalized === "بسته" || normalized.includes("بسته")) {
+      cls = "is-closed";
+    }
+    statusChip = `<span class="meta-chip ${cls}"><span class="meta-label">وضعیت:</span> ${status}</span>`;
+  }
+
+  // چیپ زمان امتحان
+  const examChip = exam
+    ? `<span class="meta-chip is-exam"><span class="meta-label">امتحان:</span> ${exam}</span>`
+    : "";
+
+  // آیکن ساعت برای زمان کلاس
+  const clockIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+
+  const scheduleBlock = schedule
+    ? `<div class="course-card-schedule">${clockIcon}<span>${schedule}</span></div>`
+    : "";
+
+  return `
+    <article class="course-card">
+      <div class="course-card-head">
+        <div class="course-card-title">
+          <h3>${name}</h3>
+          <span class="teacher">${teacher || "بدون استاد"}</span>
+        </div>
+        <span class="course-card-code">کد: ${courseCode}${offerCode ? " / " + offerCode : ""}</span>
+      </div>
+      ${scheduleBlock}
+      <div class="course-card-meta">
+        <span class="meta-chip"><span class="meta-label">واحد نظری:</span> ${theory || "۰"}</span>
+        <span class="meta-chip"><span class="meta-label">عملی:</span> ${practical || "۰"}</span>
+        <span class="meta-chip"><span class="meta-label">ظرفیت:</span> ${capacity || "—"}</span>
+        ${gender ? `<span class="meta-chip"><span class="meta-label">جنسیت:</span> ${gender}</span>` : ""}
+        ${statusChip}
+        ${examChip}
+      </div>
+    </article>
+  `;
 }
 
 /*

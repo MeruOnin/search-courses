@@ -28,7 +28,7 @@
         <!-- عنوان هدر -->
         <div class="brand-title">
           <h1>
-            جستجوی دروس ارائه شده | ترم جاری 4051
+            جستجوی دروس ارائه شده | ترم ۴۰۵۱
           </h1>
 
           <p>
@@ -116,17 +116,24 @@
 
       <div class="search-help">
         پس از انتخاب فیلترها، همه دروس نمایش داده می‌شود و می‌توانید در میان آن‌ها جستجو کنید:
-        <strong>نام درس، کد درس، کد ارائه، نام استاد، روز کلاس</strong>
+        <strong>نام درس، کد درس، کد ارائه، نام استاد، روز کلاس</strong>.
       </div>
     </section>
 
-    <!-- ================= Table ================= -->
+    <!-- ================= Results ================= -->
     <section class="section">
       <div class="section-header results-header">
         <h2>نتایج جستجو</h2>
         <span id="resultsCount" class="results-count"></span>
       </div>
       <div class="section-body">
+
+        <!-- نوار شمارنده موبایل -->
+        <div class="results-toolbar" aria-hidden="true">
+          <span class="toolbar-count" id="toolbarCount"></span>
+        </div>
+
+        <!-- جدول دسکتاپ -->
         <div class="table-wrapper">
           <table>
             <thead>
@@ -148,6 +155,9 @@
             </tbody>
           </table>
         </div>
+
+        <!-- کارت‌های موبایل -->
+        <div class="cards-list" id="resultsCards" aria-label="نتایج جستجو به‌صورت کارت"></div>
 
         <div class="empty-state" id="emptyState">
           <strong id="emptyStateTitle">در حال آماده‌سازی اطلاعات...</strong>
@@ -224,164 +234,33 @@
         </div>
 
         <!-- گالری عکس‌های محیط دانشگاه -->
-<div class="about-photos" style="
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 22px;
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-">
+        <div class="about-photos">
 
-  <!-- عکس 1 -->
-  <div class="about-photo" style="
-    position: relative;
-    width: 100%;
-    height: clamp(220px, 32vw, 380px);
-    overflow: hidden;
-    border-radius: 16px;
-    background: #e9eef3;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  ">
-    <img 
-      src="./static/imgs/images1.jpg" 
-      alt="نمای ساختمان اصلی دانشگاه آزاد نجف‌آباد"
-      loading="lazy"
-      style="
-        width: 100%;
-        height: 100%;
-        display: block;
-        object-fit: cover;
-        object-position: center;
-      "
-    />
+          <!-- عکس 1 -->
+          <div class="about-photo">
+            <img src="./static/imgs/images1.jpg" alt="نمای ساختمان اصلی دانشگاه آزاد نجف‌آباد" loading="lazy">
+            <div class="photo-caption">نمای ساختمان اصلی</div>
+          </div>
 
-    <div style="
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 22px 18px 16px;
-      color: #fff;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
-      font-size: 17px;
-      font-weight: 700;
-      text-align: right;
-    ">
-      نمای ساختمان اصلی
-    </div>
-  </div>
+          <!-- عکس 2 -->
+          <div class="about-photo">
+            <img src="./static/imgs/636139595465406327.jpg" alt="کتابخانه مرکزی دانشگاه" loading="lazy">
+            <div class="photo-caption">کتابخانه مرکزی</div>
+          </div>
 
-  <!-- عکس 2 -->
-  <div class="about-photo" style="
-      position: relative;
-      width: 100%;
-      height: clamp(220px, 32vw, 380px);
-      overflow: hidden;
-      border-radius: 16px;
-      background: #e9eef3;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    ">
-      <img 
-        src="./static/imgs/636139595465406327.jpg" 
-        alt="کتابخانه مرکزی دانشگاه"
-        loading="lazy"
-        style="
-          width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-          object-position: center;
-        "
-      />
+          <!-- عکس 3 -->
+          <div class="about-photo">
+            <img src="./static/imgs/image.jpg" alt="آزمایشگاه‌ها و کارگاه‌های تخصصی دانشگاه" loading="lazy">
+            <div class="photo-caption">آزمایشگاه‌ها و کارگاه‌ها</div>
+          </div>
 
-      <div style="
-        position: absolute;
-        inset: auto 0 0 0;
-        padding: 22px 18px 16px;
-        color: #fff;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
-        font-size: 17px;
-        font-weight: 700;
-        text-align: right;
-      ">
-        کتابخانه مرکزی
-      </div>
-    </div>
+          <!-- عکس 4 -->
+          <div class="about-photo">
+            <img src="./static/imgs/دانشگاه+نجف+آباد.jpg" alt="محوطه و فضای سبز دانشگاه" loading="lazy">
+            <div class="photo-caption">محوطه و فضای سبز</div>
+          </div>
 
-    <!-- عکس 3 -->
-    <div class="about-photo" style="
-      position: relative;
-      width: 100%;
-      height: clamp(220px, 32vw, 380px);
-      overflow: hidden;
-      border-radius: 16px;
-      background: #e9eef3;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    ">
-      <img 
-        src="./static/imgs/image.jpg" 
-        alt="آزمایشگاه‌ها و کارگاه‌های تخصصی دانشگاه"
-        loading="lazy"
-        style="
-          width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-          object-position: center;
-        "
-      />
-
-      <div style="
-        position: absolute;
-        inset: auto 0 0 0;
-        padding: 22px 18px 16px;
-        color: #fff;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
-        font-size: 17px;
-        font-weight: 700;
-        text-align: right;
-      ">
-        آزمایشگاه‌ها و کارگاه‌ها
-      </div>
-    </div>
-
-    <!-- عکس 4 -->
-    <div class="about-photo" style="
-      position: relative;
-      width: 100%;
-      height: clamp(220px, 32vw, 380px);
-      overflow: hidden;
-      border-radius: 16px;
-      background: #e9eef3;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    ">
-      <img 
-        src="./static/imgs/دانشگاه+نجف+آباد.jpg" 
-        alt="محوطه و فضای سبز دانشگاه"
-        loading="lazy"
-        style="
-          width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-          object-position: center;
-        "
-      />
-
-      <div style="
-        position: absolute;
-        inset: auto 0 0 0;
-        padding: 22px 18px 16px;
-        color: #fff;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
-        font-size: 17px;
-        font-weight: 700;
-        text-align: right;
-      ">
-        محوطه و فضای سبز
-      </div>
-    </div>
-
-  </div>
+        </div>
 
       </div>
     </section>
